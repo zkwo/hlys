@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ale cremita</title>
+
+  <!-- Font Inter & FontAwesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* --- DESIGN TOKENS (MONOCHROME: BLACK, GRAY, WHITE) --- */
+    :root {
+      --bg-black: #030305;
+      --gray-950: #0a0a0d;
+      --gray-900: #121216;
+      --gray-800: #1f1f24;
+      --gray-500: #71717a;
+      --gray-400: #a1a1aa;
+      --gray-200: #e4e4e7;
+      --white: #ffffff;
+
+      --glass-bg: rgba(14, 14, 18, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-highlight: rgba(255, 255, 255, 0.16);
+
+      --radius-card: 28px;
+      --radius-pill: 9999px;
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-black);
+      color: var(--white);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+      perspective: 1200px;
+    }
+
+    /* --- AMBIENT MOTION BACKGROUND --- */
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .bg-overlay {
+      position: absolute;
+      inset: -20px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.04) 0%, rgba(3, 3, 5, 0.96) 75%),
+        url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1000&auto=format&fit=crop') center/cover no-repeat;
+      filter: blur(18px) grayscale(100%) brightness(0.28);
+      transform: scale(1.08);
+    }
+
+    /* Floating Monochrome Orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.28;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(255,255,255,0.22), rgba(113,113,122,0.05) 70%);
+      top: -60px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(161,161,170,0.18), rgba(18,18,22,0.05) 70%);
+      bottom: -80px;
+      right: -80px;
+      animation-delay: -5s;
+      animation-duration: 18s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, 25px) scale(1.08); }
+      100% { transform: translate(-20px, 40px) scale(0.95); }
+    }
+
+    /* Subtle Film Noise Overlay */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: radial-gradient(rgba(255,255,255,0.8) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* --- 3D WIREFRAME OBJECT BEHIND CARD --- */
+    .scene-3d {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 320px;
+      height: 320px;
+      perspective: 900px;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .cube-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: rotateCube 26s linear infinite;
+    }
+
+    .cube-face {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      top: 50px;
+      left: 50px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: linear-gradient(135deg, rgba(255,255,255,0.02), transparent);
+      border-radius: 24px;
+    }
+
+    .cube-face:nth-child(1) { transform: translateZ(110px); }
+    .cube-face:nth-child(2) { transform: rotateY(180deg) translateZ(110px); }
+    .cube-face:nth-child(3) { transform: rotateY(90deg) translateZ(110px); }
+    .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(110px); }
+    .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(110px); }
+    .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(110px); }
+
+    @keyframes rotateCube {
+      0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(360deg); }
+    }
+
+    /* --- ENTER SCREEN --- */
+    #enter-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #0c0c10 0%, #030305 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      cursor: pointer;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s ease;
+    }
+
+    #enter-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .enter-title {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 5px;
+      color: var(--white);
+      margin-bottom: 14px;
+      text-transform: lowercase;
+      text-shadow: 0 0 24px rgba(255, 255, 255, 0.25);
+    }
+
+    .enter-subtitle {
+      font-size: 11px;
+      letter-spacing: 2.5px;
+      color: var(--gray-500);
+      animation: pulseText 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* --- MAIN CONTAINER & LIQUID GLASS CARD --- */
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 390px;
+      padding: 20px;
+      perspective: 1000px;
+    }
+
+    .profile-card {
+      position: relative;
+      background: linear-gradient(
+        155deg,
+        rgba(28, 28, 34, 0.62) 0%,
+        rgba(10, 10, 14, 0.72) 55%,
+        rgba(18, 18, 22, 0.58) 100%
+      );
+      backdrop-filter: blur(28px) saturate(120%);
+      -webkit-backdrop-filter: blur(28px) saturate(120%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      padding: 30px 22px 18px 22px;
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+    }
+
+    /* Liquid Glass Specular Glare (mengikuti mouse/sentuhan) */
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        320px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.11),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 0;
+    }
+
+    .profile-card:hover .card-glare,
+    .profile-card.active-touch .card-glare {
+      opacity: 1;
+    }
+
+    /* Top Glass Reflection Line */
+    .profile-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      z-index: 1;
+    }
+
+    .profile-card > *:not(.card-glare) {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Avatar with Subtle Ring Glow */
+    .avatar-wrapper {
+      position: relative;
+      width: 98px;
+      height: 98px;
+      margin-bottom: 16px;
+      padding: 3px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), rgba(113,113,122,0.12) 55%, rgba(255,255,255,0.2));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background-color: var(--gray-900);
+      display: block;
+    }
+
+    /* Name & Verified Badge */
+    .profile-name {
+      font-size: 21px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 4px;
+      letter-spacing: -0.4px;
+      color: var(--white);
+    }
+
+    .verified-badge-svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .profile-bio {
+      font-size: 13px;
+      color: var(--gray-400);
+      margin-bottom: 8px;
+      font-weight: 400;
+    }
+
+    .profile-location {
+      font-size: 11.5px;
+      color: var(--gray-500);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 18px;
+      letter-spacing: 0.2px;
+    }
+
+    /* Tags / Skills Pills */
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .tag {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .tag i {
+      color: var(--gray-400);
+      font-size: 10px;
+    }
+
+    .tag:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Status Card (Sub-Glass Panel) */
+    .status-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 18px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      text-align: left;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-avatar {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+
+    .status-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .status-dot {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 11px;
+      height: 11px;
+      background-color: #71717a;
+      border: 2px solid #0e0e12;
+      border-radius: 50%;
+    }
+
+    .status-info .username {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 1px;
+    }
+
+    .status-info .status-text {
+      font-size: 11px;
+      color: var(--gray-500);
+    }
+
+    .status-badge {
+      font-size: 10px;
+      color: var(--gray-400);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.4px;
+    }
+
+    /* Social Icons Row */
+    .social-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .social-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--gray-400);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-decoration: none;
+      font-size: 15px;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .social-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: var(--white);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Card Footer */
+    .card-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--gray-500);
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-footer span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* --- FLOATING LIQUID GLASS MUSIC BUTTON --- */
+    .music-control-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(18, 18, 22, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 100;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .music-control-btn:hover {
+      transform: scale(1.08);
+      background: rgba(28, 28, 34, 0.8);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .equalizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 15px;
+    }
+
+    .eq-bar {
+      width: 2.5px;
+      background-color: var(--white);
+      border-radius: 2px;
+      height: 4px;
+    }
+
+    .playing .eq-bar:nth-child(1) { animation: soundWave 1.1s infinite ease-in-out; }
+    .playing .eq-bar:nth-child(2) { animation: soundWave 0.75s infinite ease-in-out 0.15s; }
+    .playing .eq-bar:nth-child(3) { animation: soundWave 0.95s infinite ease-in-out 0.3s; }
+
+    @keyframes soundWave {
+      0%, 100% { height: 4px; opacity: 0.6; }
+      50% { height: 15px; opacity: 1; }
+    }
+
+    .paused-icon {
+      display: none;
+      color: var(--white);
+      font-size: 12px;
+      margin-left: 2px;
+    }
+
+    .paused .equalizer { display: none; }
+    .paused .paused-icon { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Audio Element -->
+  <audio id="bg-music" loop preload="auto">
+    <source id="bg-music-source" src="" type="audio/mpeg">
+  </audio>
+
+  <!-- Ambient Background + Noise -->
+  <div class="bg-scene">
+    <div class="bg-overlay" id="bg-overlay"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+  <div class="noise-overlay"></div>
+
+  <!-- 3D Rotating Wireframe Cube -->
+  <div class="scene-3d" aria-hidden="true">
+    <div class="cube-3d">
+      <div class="cube-face"></div>
+      <div class="cube-face"></div>
+      <div class="cube-face"></div>
+      <div class="cube-face"></div>
+      <div class="cube-face"></div>
+      <div class="cube-face"></div>
+    </div>
+  </div>
+
+  <!-- ENTER SCREEN -->
+  <div id="enter-screen">
+    <div class="enter-title">ale cremita</div>
+    <div class="enter-subtitle">— click to enter —</div>
+  </div>
+
+  <!-- MAIN PROFILE CARD -->
+  <div class="container">
+    <div class="profile-card" id="tilt-card">
+      <div class="card-glare"></div>
+
+      <!-- Profile Picture Atas -->
+      <div class="avatar-wrapper">
+        <img id="avatar-top" src="" alt="ale cremita" class="avatar-img">
+      </div>
+
+      <!-- Name & Verified Badge -->
+      <h1 class="profile-name">
+        <span>ale cremita</span>
+        <svg class="verified-badge-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM9.29 16.29L5.7 12.7C5.31 12.31 5.31 11.68 5.7 11.29C6.09 10.9 6.72 10.9 7.11 11.29L10 14.17L16.88 7.29C17.27 6.9 17.9 6.9 18.29 7.29C18.68 7.68 18.68 8.31 18.29 8.7L10.7 16.29C10.32 16.68 9.68 16.68 9.29 16.29Z" fill="#a1a1aa"/>
+        </svg>
+      </h1>
+
+      <p class="profile-bio">hi..</p>
+      <div class="profile-location">
+        <i class="fa-solid fa-location-dot"></i> Chileyork
+      </div>
+
+      <!-- Tags -->
+      <div class="tags-container">
+        <div class="tag"><i class="fa-solid fa-moon"></i> Lua/Luau developer</div>
+        <div class="tag"><i class="fa-solid fa-code"></i> Python/C++</div>
+        <div class="tag"><i class="fa-solid fa-cube"></i> Roblox Scripting</div>
+      </div>
+
+      <!-- Status Box (Profile Picture Bawah) -->
+      <div class="status-card">
+        <div class="status-left">
+          <div class="status-avatar">
+            <img id="avatar-bottom" src="" alt="2zvh">
+            <div class="status-dot"></div>
+          </div>
+          <div class="status-info">
+            <div class="username">2zvh</div>
+            <div class="status-text">Offline</div>
+          </div>
+        </div>
+        <div class="status-badge">DISCORD</div>
+      </div>
+
+      <!-- Social Links -->
+      <div class="social-links">
+        <a href="#" class="social-btn" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#" class="social-btn" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+        <a href="#" class="social-btn" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+        <a href="#" class="social-btn" aria-label="Spotify"><i class="fa-brands fa-spotify"></i></a>
+        <a href="#" class="social-btn" aria-label="Roblox / Games"><i class="fa-solid fa-gamepad"></i></a>
+      </div>
+
+      <!-- Footer -->
+      <div class="card-footer">
+        <span><i class="fa-regular fa-eye"></i> —</span>
+        <span id="live-clock"><i class="fa-regular fa-clock"></i> --.--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING MUSIC BUTTON -->
+  <div class="music-control-btn paused" id="music-btn" title="Play / Pause Music">
+    <div class="equalizer">
+      <div class="eq-bar"></div>
+      <div class="eq-bar"></div>
+      <div class="eq-bar"></div>
+    </div>
+    <i class="fa-solid fa-play paused-icon"></i>
+  </div>
+
+  <script>
+    /* =========================================================================
+       PENGATURAN ASET (^^)
+       Bisa pakai path file GitHub (contoh: "assets/foto/gambar.png")
+       atau URL langsung (contoh: "https://link.domain.gambar.com/foto.jpg")
+       ========================================================================= */
+    const CONFIG = {
+      avatarTop: "assets/foto/gambar.png",
+      avatarTopFallback: "https://i.pinimg.com/564x/20/83/8a/20838a163a34a366668702c2e0f0975e.jpg",
+
+      avatarBottom: "assets/foto/status.png",
+      avatarBottomFallback: "https://i.pinimg.com/564x/2b/ef/3f/2bef3f822e171f11a843e9818b2b7193.jpg",
+
+      musicSrc: "assets/music/musik.mp3",
+      musicFallback: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+
+      backgroundImage: ""
+    };
+
+    // --- AUTO-DETECT & FALLBACK ASET ---
+    function setImageWithFallback(imgId, primarySrc, fallbackSrc) {
+      const img = document.getElementById(imgId);
+      if (!img) return;
+      img.onerror = () => {
+        if (img.src !== fallbackSrc && fallbackSrc) img.src = fallbackSrc;
+      };
+      img.src = primarySrc || fallbackSrc;
+    }
+
+    function getAudioMimeType(src) {
+      const clean = (src || "").split("?")[0].toLowerCase();
+      if (clean.endsWith(".ogg")) return "audio/ogg";
+      if (clean.endsWith(".wav")) return "audio/wav";
+      if (clean.endsWith(".m4a")) return "audio/mp4";
+      return "audio/mpeg";
+    }
+
+    function setupMusic() {
+      const bgMusic = document.getElementById("bg-music");
+      const musicSource = document.getElementById("bg-music-source");
+      const loadAudio = (src) => {
+        musicSource.src = src;
+        musicSource.type = getAudioMimeType(src);
+        bgMusic.load();
+      };
+
+      let usedFallback = false;
+      musicSource.addEventListener("error", () => {
+        if (!usedFallback && CONFIG.musicFallback) {
+          usedFallback = true;
+          loadAudio(CONFIG.musicFallback);
+        }
+      });
+
+      loadAudio(CONFIG.musicSrc || CONFIG.musicFallback);
+      return bgMusic;
+    }
+
+    setImageWithFallback("avatar-top", CONFIG.avatarTop, CONFIG.avatarTopFallback);
+    setImageWithFallback("avatar-bottom", CONFIG.avatarBottom, CONFIG.avatarBottomFallback);
+
+    if (CONFIG.backgroundImage) {
+      document.getElementById("bg-overlay").style.background =
+        `radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.04) 0%, rgba(3, 3, 5, 0.96) 75%), url('${CONFIG.backgroundImage}') center/cover no-repeat`;
+    }
+
+    const bgMusic = setupMusic();
+    const enterScreen = document.getElementById("enter-screen");
+    const musicBtn = document.getElementById("music-btn");
+
+    // --- ENTER SCREEN & MUSIK ---
+    enterScreen.addEventListener("click", () => {
+      enterScreen.classList.add("hidden");
+      bgMusic.play().then(() => {
+        musicBtn.classList.add("playing");
+        musicBtn.classList.remove("paused");
+      }).catch(() => {});
+    });
+
+    musicBtn.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        bgMusic.play();
+        musicBtn.classList.add("playing");
+        musicBtn.classList.remove("paused");
+      } else {
+        bgMusic.pause();
+        musicBtn.classList.remove("playing");
+        musicBtn.classList.add("paused");
+      }
+    });
+
+    // --- INTERACTIVE 3D TILT + LIQUID GLASS GLARE ---
+    const card = document.getElementById("tilt-card");
+    const handleMove = (clientX, clientY) => {
+      const rect = card.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const rotateY = ((x / rect.width) - 0.5) * 12;
+      const rotateX = ((y / rect.height) - 0.5) * -12;
+
+      card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      card.style.setProperty("--mx", `${(x / rect.width) * 100}%`);
+      card.style.setProperty("--my", `${(y / rect.height) * 100}%`);
+    };
+
+    const resetTilt = () => {
+      card.style.transform = "rotateX(0deg) rotateY(0deg)";
+      card.classList.remove("active-touch");
+    };
+
+    card.addEventListener("mousemove", (e) => handleMove(e.clientX, e.clientY));
+    card.addEventListener("mouseleave", resetTilt);
+
+    card.addEventListener("touchmove", (e) => {
+      if (e.touches[0]) {
+        card.classList.add("active-touch");
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    card.addEventListener("touchend", resetTilt);
+
+    // --- LIVE CLOCK ---
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("live-clock").innerHTML = `<i class="fa-regular fa-clock"></i> ${hh}.${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+  </script>
+</body>
+</html>
