@@ -805,7 +805,7 @@
       const getUrl = `https://countapi.mileshilliard.com/api/v1/get/${key}`;
 
       const renderCount = (rawValue) => {
-        const total = Number(rawValue || 0) + baseOffset;
+        const total = Number(rawValue || 100) + baseOffset;
         viewEl.textContent = total.toLocaleString("id-ID");
       };
 
