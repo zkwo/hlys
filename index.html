@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ale cremita</title>
 
   <!-- Font Inter & FontAwesome Icons -->
@@ -38,11 +38,15 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      height: 100%;
+    }
+
     body {
       font-family: var(--font-family);
       background-color: var(--bg-black);
       color: var(--white);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -480,31 +484,31 @@
       transition: opacity 0.25s ease;
     }
 
-    /* --- FLOATING LIQUID GLASS MUSIC BUTTON --- */
+    /* --- FLOATING MUSIC BUTTON (FIXED & SAFE AREA MOBILE) --- */
     .music-control-btn {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
+      bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+      right: calc(22px + env(safe-area-inset-right, 0px));
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: rgba(18, 18, 22, 0.65);
+      background: rgba(18, 18, 22, 0.78);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.2);
       display: flex;
       justify-content: center;
       align-items: center;
       cursor: pointer;
-      z-index: 100;
+      z-index: 999;
       transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     }
 
     .music-control-btn:hover {
       transform: scale(1.08);
-      background: rgba(28, 28, 34, 0.8);
-      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(28, 28, 34, 0.9);
+      border-color: rgba(255, 255, 255, 0.3);
     }
 
     .equalizer {
@@ -632,7 +636,7 @@
       <div class="card-footer">
         <span title="Total Views (Realtime)">
           <i class="fa-regular fa-eye"></i>
-          <strong id="view-count">—</strong>
+          <strong id="view-count">0</strong>
         </span>
         <span id="live-clock"><i class="fa-regular fa-clock"></i> --.--</span>
       </div>
@@ -665,13 +669,12 @@
 
       backgroundImage: "",
 
-      // Pengaturan Realtime View Counter (Gambar Mata)
+      // Pengaturan Realtime View Counter (API baru tanpa deprecated v1)
       views: {
         enabled: true,
-        namespace: "ale-cremita-bio",   // ganti dengan nama unik punyamu (tanpa spasi)
-        key: "page-views",              // nama counter
-        baseOffset: 0,                  // custom angka tambahan (misal 1000 biar mulai dari 1000+)
-        autoRefreshMs: 15000            // cek update realtime setiap 15 detik
+        key: "ale-cremita-bio-views",   // ganti dengan nama unik punyamu (tanpa spasi)
+        baseOffset: 0,                  // angka tambahan custom (misal: 100 biar mulai dari 100+)
+        autoRefreshMs: 15000            // auto-sync realtime tiap 15 detik
       }
     };
 
@@ -787,42 +790,50 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    // --- REALTIME VIEW COUNTER (COUNTERAPI) [https://api.counterapi.dev/v1/ale-cremita-bio/page-views](https://api.counterapi.dev/v1/ale-cremita-bio/page-views) ---
+    // --- REALTIME VIEW COUNTER (COUNTAPI.MILESHILLIARD.COM) ---
     function setupRealtimeViews() {
       const viewEl = document.getElementById("view-count");
+      const baseOffset = Number(CONFIG.views?.baseOffset || 0);
+
       if (!CONFIG.views || !CONFIG.views.enabled) {
-        viewEl.textContent = (CONFIG.views?.baseOffset || 0).toLocaleString("id-ID");
+        viewEl.textContent = baseOffset.toLocaleString("id-ID");
         return;
       }
 
-      const { namespace, key, baseOffset = 0, autoRefreshMs = 15000 } = CONFIG.views;
-      const baseUrl = `https://api.counterapi.dev/v2/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`;
+      const key = encodeURIComponent(CONFIG.views.key);
+      const hitUrl = `https://countapi.mileshilliard.com/api/v1/hit/${key}`;
+      const getUrl = `https://countapi.mileshilliard.com/api/v1/get/${key}`;
 
-      const renderCount = (rawCount) => {
-        const total = Number(rawCount || 0) + Number(baseOffset || 0);
+      const renderCount = (rawValue) => {
+        const total = Number(rawValue || 0) + baseOffset;
         viewEl.textContent = total.toLocaleString("id-ID");
       };
 
-      // 1. Tambah +1 saat halaman dibuka
-      fetch(`${baseUrl}/up`)
+      // 1. Tambah +1 setiap halaman dibuka
+      fetch(hitUrl)
         .then(res => res.json())
         .then(data => {
-          if (typeof data.count === "number") renderCount(data.count);
+          if (data && data.value !== undefined) {
+            renderCount(data.value);
+          }
         })
         .catch(() => {
-          viewEl.textContent = baseOffset > 0 ? baseOffset.toLocaleString("id-ID") : "—";
+          viewEl.textContent = baseOffset.toLocaleString("id-ID");
         });
 
-      // 2. Sinkronisasi otomatis tanpa refresh agar update realtime kalau ada orang lain buka
-      if (autoRefreshMs > 0) {
+      // 2. Sinkronisasi otomatis realtime tanpa refresh
+      const refreshMs = CONFIG.views.autoRefreshMs || 15000;
+      if (refreshMs > 0) {
         setInterval(() => {
-          fetch(baseUrl)
+          fetch(getUrl)
             .then(res => res.json())
             .then(data => {
-              if (typeof data.count === "number") renderCount(data.count);
+              if (data && data.value !== undefined) {
+                renderCount(data.value);
+              }
             })
             .catch(() => {});
-        }, autoRefreshMs);
+        }, refreshMs);
       }
     }
 
