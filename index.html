@@ -793,7 +793,7 @@
     // --- REALTIME VIEW COUNTER (COUNTAPI.MILESHILLIARD.COM) ---
     function setupRealtimeViews() {
       const viewEl = document.getElementById("view-count");
-      const baseOffset = Number(CONFIG.views?.baseOffset || 100);
+      const baseOffset = Number(CONFIG.views?.baseOffset || 0);
 
       if (!CONFIG.views || !CONFIG.views.enabled) {
         viewEl.textContent = baseOffset.toLocaleString("id-ID");
