@@ -796,7 +796,7 @@
       }
 
       const { namespace, key, baseOffset = 0, autoRefreshMs = 15000 } = CONFIG.views;
-      const baseUrl = `https://api.counterapi.dev/v1/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`;
+      const baseUrl = `https://api.counterapi.dev/v2/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`;
 
       const renderCount = (rawCount) => {
         const total = Number(rawCount || 0) + Number(baseOffset || 0);
