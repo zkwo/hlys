@@ -25,8 +25,6 @@
 
       --glass-bg: rgba(14, 14, 18, 0.55);
       --glass-border: rgba(255, 255, 255, 0.09);
-      --glass-highlight: rgba(255, 255, 255, 0.16);
-
       --radius-card: 28px;
       --radius-pill: 9999px;
       --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -72,7 +70,6 @@
       transform: scale(1.08);
     }
 
-    /* Floating Monochrome Orbs */
     .orb {
       position: absolute;
       border-radius: 50%;
@@ -105,7 +102,6 @@
       100% { transform: translate(-20px, 40px) scale(0.95); }
     }
 
-    /* Subtle Film Noise Overlay */
     .noise-overlay {
       position: fixed;
       inset: 0;
@@ -239,7 +235,6 @@
       transition: transform 0.15s ease-out, box-shadow 0.3s ease;
     }
 
-    /* Liquid Glass Specular Glare (mengikuti mouse/sentuhan) */
     .card-glare {
       position: absolute;
       inset: 0;
@@ -259,7 +254,6 @@
       opacity: 1;
     }
 
-    /* Top Glass Reflection Line */
     .profile-card::before {
       content: "";
       position: absolute;
@@ -276,7 +270,6 @@
       z-index: 2;
     }
 
-    /* Avatar with Subtle Ring Glow */
     .avatar-wrapper {
       position: relative;
       width: 98px;
@@ -297,7 +290,6 @@
       display: block;
     }
 
-    /* Name & Verified Badge */
     .profile-name {
       font-size: 21px;
       font-weight: 700;
@@ -333,7 +325,6 @@
       letter-spacing: 0.2px;
     }
 
-    /* Tags / Skills Pills */
     .tags-container {
       display: flex;
       flex-wrap: wrap;
@@ -367,7 +358,6 @@
       transform: translateY(-1px);
     }
 
-    /* Status Card (Sub-Glass Panel) */
     .status-card {
       width: 100%;
       background: rgba(255, 255, 255, 0.03);
@@ -436,7 +426,6 @@
       letter-spacing: 0.4px;
     }
 
-    /* Social Icons Row */
     .social-links {
       display: flex;
       flex-wrap: wrap;
@@ -468,7 +457,6 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     }
 
-    /* Card Footer */
     .card-footer {
       width: 100%;
       display: flex;
@@ -484,6 +472,12 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+    }
+
+    #view-count {
+      color: var(--gray-200);
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.25s ease;
     }
 
     /* --- FLOATING LIQUID GLASS MUSIC BUTTON --- */
@@ -634,9 +628,12 @@
         <a href="#" class="social-btn" aria-label="Roblox / Games"><i class="fa-solid fa-gamepad"></i></a>
       </div>
 
-      <!-- Footer -->
+      <!-- Footer: Realtime Views & Live Clock -->
       <div class="card-footer">
-        <span><i class="fa-regular fa-eye"></i> —</span>
+        <span title="Total Views (Realtime)">
+          <i class="fa-regular fa-eye"></i>
+          <strong id="view-count">—</strong>
+        </span>
         <span id="live-clock"><i class="fa-regular fa-clock"></i> --.--</span>
       </div>
     </div>
@@ -654,9 +651,7 @@
 
   <script>
     /* =========================================================================
-       PENGATURAN ASET (^^)
-       Bisa pakai path file GitHub (contoh: "assets/foto/gambar.png")
-       atau URL langsung (contoh: "https://link.domain.gambar.com/foto.jpg")
+       PENGATURAN ASET & VIEW COUNTER (Ubah di sini saja)
        ========================================================================= */
     const CONFIG = {
       avatarTop: "assets/foto/gambar.png",
@@ -668,7 +663,16 @@
       musicSrc: "assets/music/musik.mp3",
       musicFallback: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
 
-      backgroundImage: ""
+      backgroundImage: "",
+
+      // Pengaturan Realtime View Counter (Gambar Mata)
+      views: {
+        enabled: true,
+        namespace: "ale-cremita-bio",   // ganti dengan nama unik punyamu (tanpa spasi)
+        key: "page-views",              // nama counter
+        baseOffset: 0,                  // custom angka tambahan (misal 1000 biar mulai dari 1000+)
+        autoRefreshMs: 15000            // cek update realtime setiap 15 detik
+      }
     };
 
     // --- AUTO-DETECT & FALLBACK ASET ---
@@ -782,6 +786,47 @@
     }
     updateClock();
     setInterval(updateClock, 15000);
+
+    // --- REALTIME VIEW COUNTER (COUNTERAPI) [https://api.counterapi.dev/v1/ale-cremita-bio/page-views](https://api.counterapi.dev/v1/ale-cremita-bio/page-views) ---
+    function setupRealtimeViews() {
+      const viewEl = document.getElementById("view-count");
+      if (!CONFIG.views || !CONFIG.views.enabled) {
+        viewEl.textContent = (CONFIG.views?.baseOffset || 0).toLocaleString("id-ID");
+        return;
+      }
+
+      const { namespace, key, baseOffset = 0, autoRefreshMs = 15000 } = CONFIG.views;
+      const baseUrl = `https://api.counterapi.dev/v1/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`;
+
+      const renderCount = (rawCount) => {
+        const total = Number(rawCount || 0) + Number(baseOffset || 0);
+        viewEl.textContent = total.toLocaleString("id-ID");
+      };
+
+      // 1. Tambah +1 saat halaman dibuka
+      fetch(`${baseUrl}/up`)
+        .then(res => res.json())
+        .then(data => {
+          if (typeof data.count === "number") renderCount(data.count);
+        })
+        .catch(() => {
+          viewEl.textContent = baseOffset > 0 ? baseOffset.toLocaleString("id-ID") : "—";
+        });
+
+      // 2. Sinkronisasi otomatis tanpa refresh agar update realtime kalau ada orang lain buka
+      if (autoRefreshMs > 0) {
+        setInterval(() => {
+          fetch(baseUrl)
+            .then(res => res.json())
+            .then(data => {
+              if (typeof data.count === "number") renderCount(data.count);
+            })
+            .catch(() => {});
+        }, autoRefreshMs);
+      }
+    }
+
+    setupRealtimeViews();
   </script>
 </body>
 </html>
